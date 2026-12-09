@@ -1,0 +1,1461 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101310">
+<title>我？AI？</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #101310; --panel: #131a14; --black: #090d0a;
+    --line: #2d392f; --edge: #495c4c;
+    --text: #edf1eb; --muted: #a8b2a9;
+    --green: #b7f891; --green-ink: #162215;
+    --mono: "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-width: 0; color: var(--text); background: #060906; font: 15px/1.4 var(--sans); }
+  h1, h2, h3, p { margin: 0; }
+  button { color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; border-radius: 0; -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--green); outline-offset: -3px; }
+  button:disabled { cursor: default; }
+  button:active:not(:disabled) { filter: brightness(1.22); }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .icon {
+    position: relative; display: inline-block; flex: 0 0 auto; width: 16px; height: 16px;
+    vertical-align: middle; color: currentColor;
+  }
+  .icon::before, .icon::after { content: ""; position: absolute; }
+  .icon.chip::before { inset: 3px; border: 1px solid currentColor; }
+  .icon.chip::after { inset: 6px; background: currentColor; box-shadow: -6px 0 0 -1px currentColor, 6px 0 0 -1px currentColor, 0 -6px 0 -1px currentColor, 0 6px 0 -1px currentColor; }
+  .icon.rate-icon::before { inset: 2px; border: 1px solid currentColor; border-radius: 50%; }
+  .icon.rate-icon::after { left: 7px; top: 4px; width: 4px; height: 5px; border-left: 1px solid currentColor; border-bottom: 1px solid currentColor; }
+  .icon.grid::before { left: 2px; top: 2px; width: 4px; height: 4px; background: currentColor; box-shadow: 7px 0 currentColor, 0 7px currentColor, 7px 7px currentColor; }
+  .icon.stack::before { left: 3px; top: 3px; width: 10px; height: 2px; border: 1px solid currentColor; }
+  .icon.stack::after { left: 3px; top: 9px; width: 10px; height: 2px; border: 1px solid currentColor; }
+  .icon.file::before { inset: 2px 3px; border: 1px solid currentColor; }
+  .icon.file::after { left: 6px; top: 6px; width: 4px; height: 1px; background: currentColor; box-shadow: 0 3px currentColor; }
+  .icon.check::before { left: 4px; top: 3px; width: 5px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+  .icon.signal::before { left: 2px; bottom: 4px; width: 2px; height: 4px; background: currentColor; }
+  .icon.signal::after { left: 6px; bottom: 4px; width: 2px; height: 7px; background: currentColor; box-shadow: 4px -2px currentColor; }
+  .icon.pause::before { left: 4px; top: 3px; width: 2px; height: 10px; background: currentColor; box-shadow: 5px 0 currentColor; }
+  .icon.up::before { width: 7px; height: 7px; left: 4px; top: 3px; border-top: 2px solid currentColor; border-left: 2px solid currentColor; transform: rotate(45deg); }
+  .icon.up::after { width: 2px; height: 8px; left: 7px; top: 5px; background: currentColor; }
+  .icon.warn::before { inset: 1px; border: 1px solid currentColor; }
+  .icon.warn::after { width: 2px; height: 5px; top: 4px; left: 7px; background: currentColor; box-shadow: 0 6px 0 -0.4px currentColor; }
+  .icon.down::before { width: 6px; height: 6px; left: 5px; top: 3px; border-right: 1px solid currentColor; border-bottom: 1px solid currentColor; transform: rotate(45deg); }
+  .inline-icon { display: flex; align-items: center; gap: 5px; }
+  .terminal {
+    --inset-x: 21px;
+    --inset-top: max(23px, env(safe-area-inset-top));
+    --inset-bottom: max(19px, env(safe-area-inset-bottom));
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    grid-template-rows: auto clamp(190px, 36.7dvh, 337px) minmax(0, 1fr);
+    gap: 15px;
+    width: min(100%, 452px);
+    height: 100vh;
+    height: 100dvh;
+    min-height: 530px;
+    margin-inline: auto;
+    padding: var(--inset-top) max(var(--inset-x), env(safe-area-inset-right))
+      var(--inset-bottom) max(var(--inset-x), env(safe-area-inset-left));
+    background: linear-gradient(162deg, #111711, var(--bg) 42%, #0c100d);
+  }
+  .meter {
+    display: grid; grid-template-columns: minmax(0,1fr) auto;
+    align-items: end; gap: 8px; padding: 1px 1px 11px; border-bottom: 1px solid var(--line);
+  }
+  .balance { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+  .balance .icon, .income .icon { align-self: center; color: var(--muted); }
+  .balance strong { font: 600 43px/.99 var(--mono); letter-spacing: -.075em; }
+  #income-event { color: var(--green); font: 650 13px var(--mono); }
+  .income { min-width: 80px; padding-bottom: 2px; text-align: right; }
+  .income .rate { justify-content: end; }
+  .rate { font: 500 24px/1 var(--mono); letter-spacing: -.05em; }
+  .rate-unit { margin-left: 4px; color: var(--muted); font: 13px var(--sans); letter-spacing: normal; }
+  .meter.idle .rate { color: #89978a; }
+  .board {
+    position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    min-height: 0; border: 1px solid var(--line);
+    background: radial-gradient(ellipse at 49% 43%, #22322252, transparent 72%),
+      radial-gradient(circle, #435147 0.65px, transparent .85px) center / 13px 13px, var(--black);
+  }
+  .board::before, .board::after {
+    content: ""; position: absolute; z-index: 2; width: 12px; height: 12px;
+    border: solid #829384; pointer-events: none;
+  }
+  .board::before { inset: -1px auto auto -1px; border-width: 1px 0 0 1px; }
+  .board::after { inset: auto -1px -1px auto; border-width: 0 1px 1px 0; }
+  .board-line, .board-bottom {
+    position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: start;
+    gap: 5px; min-height: 26px; padding: 8px 10px 0; color: var(--muted); font-size: 12px;
+  }
+  .board-bottom { align-items: end; padding: 0 10px 8px; }
+  .board-line > span, .board-bottom > span { padding-inline: 2px; background: var(--black); }
+  #board-note { color: var(--green); text-align: right; white-space: nowrap; }
+  .board-main { position: relative; display: grid; place-items: center; min-height: 0; padding: 2px 10px; }
+  .board-main::before, .board-main::after { content: ""; position: absolute; opacity: .55; pointer-events: none; }
+  .board-main::before { inset: 50% 15px auto; border-top: 1px dashed #435345; }
+  .board-main::after { inset: 11px 50% 11px auto; border-right: 1px dashed #435345; }
+  .array {
+    --cell: clamp(16px, 2.5dvh, 24px); --cell-gap: 5px;
+    position: relative; z-index: 1; display: grid; gap: var(--cell-gap);
+    grid-template-columns: repeat(8, var(--cell));
+    padding: 9px; border: 1px solid #48564a; background: #0c110de8;
+  }
+  .lamp {
+    position: relative; display: grid; place-items: center; width: var(--cell); aspect-ratio: 1;
+    border: 1px solid #465d4b; background: #202c22;
+  }
+  .lamp.unbuilt { border-color: #304135; background: #131c16; }
+  .lamp.selected { border-color: #a2d18e; box-shadow: inset 0 0 0 1px #a2d18e45; }
+  .slot-num { color: #b4c6b3; font: 500 8px/1 var(--mono); letter-spacing: -.06em; }
+  .lamp.selected .slot-num { color: var(--green); }
+  .lamp.new { animation: new-line 1.7s ease-out both; }
+  @keyframes new-line {
+    from, 50% { border-color: var(--green); box-shadow: 0 0 12px #b5f59036; }
+    to { border-color: #465d4b; box-shadow: none; }
+  }
+  .glow {
+    position: absolute; inset: 0; opacity: 0; background: #e3f0df;
+    box-shadow: 0 0 10px #e4f9d76b, inset 0 0 0 2px #f7fff3;
+    pointer-events: none;
+  }
+  .glow.milestone { background: #c9fda9; box-shadow: 0 0 14px #beff8fa1; }
+  .workbench { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0,1fr) auto; gap: 8px; }
+  .workbase { grid-area: 1 / 1; display: grid; grid-template-rows: minmax(0,1fr) auto; min-height: 0; gap: 6px; }
+  .work { display: grid; align-content: start; gap: 5px; min-width: 0; }
+  .work-meta, .progress-line {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 6px; min-height: 18px; color: var(--muted); font-size: 13px;
+  }
+  .work-meta > span { margin-right: auto; }
+  .work-meta b, #progress-number { color: var(--text); white-space: nowrap; }
+  .process-yield { justify-content: end; color: var(--green); }
+  .steps { display: flex; gap: 4px; }
+  .steps i {
+    width: 19px; height: 3px;
+    background: linear-gradient(90deg, var(--green) 0 var(--completed, 0%), var(--edge) var(--completed, 0%));
+  }
+  .steps i.now { box-shadow: 0 2px 0 #839386; }
+  h1 { font-size: 25px; font-weight: 760; line-height: 1.15; letter-spacing: -.035em; }
+  .rule { color: var(--muted); font-size: 14px; line-height: 1.35; }
+  .packet-line { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .packet, .bit-group { display: flex; align-items: center; gap: 5px; }
+  .bit-group { padding: 3px; border: 1px solid #3c5140; background: #101712; }
+  .packet.compare { display: grid; grid-template-columns: auto auto; gap: 3px 8px; }
+  .packet.compare .bit-group:last-child { grid-area: 2 / 1; }
+  .compare-mark { color: var(--muted); padding-inline: 2px; font: 16px var(--mono); }
+  .packet.compare .compare-mark { grid-area: 1 / 2 / 3; }
+  .bit-tile {
+    display: grid; place-items: center; width: 42px; height: 47px;
+    border: 1px solid #4d5c50; background: #151d16; color: var(--text); font: 550 30px/1 var(--mono);
+  }
+  .packet.split .bit-tile:last-child { margin-left: 7px; }
+  .packet.dense .bit-tile { width: 34px; height: 41px; font-size: 26px; }
+  .packet.record .bit-tile { width: 34px; height: 44px; font-size: 24px; }
+  .packet.kept .bit-tile { color: var(--green); border-color: #709567; background: #18281a; }
+  .packet.erased .bit-tile { color: #748176; border-color: #354337; }
+  .packet.ok { animation: accept .17s ease-out; }
+  .packet.error { animation: disagree .2s ease-out; }
+  @keyframes accept { from { opacity: .55; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes disagree { 25% { transform: translateX(-4px); } 65% { transform: translateX(4px); } }
+  #origin { font: 11px var(--mono); color: var(--muted); white-space: nowrap; }
+  #feedback { color: #e1e9df; }
+  .bar { height: 5px; margin-top: 4px; overflow: hidden; background: #2a392d; }
+  #progress-fill {
+    display: block; width: 0; height: 100%; transition: width .15s linear;
+    background: repeating-linear-gradient(90deg, #c6f6b0 0, #c6f6b0 11px, #91b881 11px, #91b881 13px);
+  }
+  .actions { display: grid; align-content: end; gap: 6px; }
+  .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .key {
+    display: grid; justify-items: center; align-content: center; gap: 4px;
+    min-height: 84px; border: 1px solid #536257; background: #151c16;
+    box-shadow: inset 0 -3px 0 #263128; transition: transform .1s ease;
+  }
+  .key strong { font: 600 38px/.95 var(--mono); }
+  .key span { color: var(--muted); font-size: 13px; }
+  .key:active { transform: translateY(2px); color: var(--green-ink); background: var(--green); box-shadow: none; }
+  .key:active span { color: var(--green-ink); }
+  .control {
+    display: flex; justify-content: center; align-items: center;
+    min-height: 46px; gap: 7px; padding: 5px 9px;
+    border: 1px solid #688562; background: #182419; color: var(--green); font-weight: 700;
+  }
+  .control.accent { background: var(--green); color: var(--green-ink); }
+  .control:disabled { border-color: var(--line); color: var(--muted); background: var(--panel); }
+  #route-dock { grid-area: 2 / 1; position: relative; z-index: 6; }
+  #open-skills { width: 100%; min-height: 44px; justify-content: space-between; text-align: left; }
+  #open-skills[aria-expanded="true"] .down { transform: rotate(180deg); }
+  .route-info { margin-left: auto; justify-content: flex-end; }
+  #route-hint { color: var(--muted); font-size: 12px; font-weight: 500; text-align: right; }
+  .drawer {
+    position: relative; z-index: 5; grid-area: 1 / 1; margin-inline: calc(-1 * var(--inset-x));
+    display: grid; grid-template-rows: auto auto minmax(0,1fr) auto;
+    min-height: 0; padding: 5px var(--inset-x) 5px;
+    border-top: 1px solid #819283; background: #141a15;
+  }
+  .drawer-head {
+    grid-row: 1;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding-bottom: 5px;
+  }
+  .drawer-head h2 { font-size: 20px; }
+  #close-skills { min-width: 42px; min-height: 40px; border: 1px solid var(--edge); background: #151d17; font-size: 20px; }
+  #copy-back { min-height: 40px; padding: 3px 7px; border: 1px solid var(--edge); background: #151d17; font-size: 13px; }
+  .drawer-head h2 { margin-right: auto; }
+  .process-head { grid-row: 2; display: grid; gap: 5px; padding: 5px 0 7px; border-top: 1px solid var(--line); }
+  .process-summary { display: flex; justify-content: space-between; align-items: baseline; gap: 5px; padding: 0 1px; }
+  .process-summary strong { font-size: 14px; font-weight: 700; }
+  .process-metrics { color: var(--muted); font-size: 11px; text-align: right; white-space: nowrap; }
+  .process-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .process-action { justify-content: space-between; min-height: 44px; padding: 3px 7px; font-size: 13px; text-align: left; }
+  .process-action small { font: 500 11px var(--mono); }
+  .skill-scroll { grid-row: 3; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; scrollbar-width: thin; }
+  .process-list-label { color: var(--muted); padding: 4px 1px; font-size: 12px; }
+  .process-row {
+    display: grid; grid-template-columns: 30px minmax(0,1fr) auto; align-items: center;
+    width: 100%; min-height: 48px; padding: 3px 6px; gap: 6px;
+    border: 1px solid transparent; border-top-color: var(--line); text-align: left; background: #111712;
+  }
+  .process-row[aria-pressed="true"] { border-color: #73996a; background: #1a281b; }
+  .process-row:disabled { color: var(--muted); }
+  .process-index { color: var(--muted); font: 500 12px var(--mono); }
+  .process-name { display: block; font-size: 13px; font-weight: 700; }
+  .process-detail { display: block; color: var(--muted); font-size: 11px; }
+  .process-price { text-align: right; color: var(--green); font: 550 12px var(--mono); white-space: nowrap; }
+  .process-row:disabled .process-price { color: var(--muted); }
+  .process-empty { color: var(--muted); padding: 12px 1px; font-size: 13px; }
+  #shop-feedback { grid-row: 4; color: var(--green); font-size: 12px; padding-top: 4px; }
+  @media (min-width: 550px) {
+    body { background: radial-gradient(circle, #2a372c 0.7px, transparent .95px) center / 15px 15px, #090d0a; }
+    .terminal { border-inline: 1px solid #354538; box-shadow: 0 0 64px #000a; }
+  }
+  @media (max-height: 710px) {
+    .terminal {
+      --inset-top: max(12px, env(safe-area-inset-top)); --inset-bottom: max(10px, env(safe-area-inset-bottom));
+      grid-template-rows: auto clamp(174px, 34dvh, 240px) minmax(0,1fr); gap: 9px;
+    }
+    .meter { padding-bottom: 6px; }
+    .balance strong { font-size: 34px; }
+    .income .rate { font-size: 21px; }
+    .board-line, .board-bottom { min-height: 21px; font-size: 11px; }
+    .board-line { padding-top: 5px; }
+    .board-bottom { padding-bottom: 5px; }
+    .array { --cell: clamp(11px, 2.3dvh, 15px); --cell-gap: 3px; padding: 6px; }
+    .work { gap: 3px; }
+    h1 { font-size: 21px; }
+    .rule { font-size: 13px; }
+    .bit-tile { width: 35px; height: 38px; font-size: 24px; }
+    .packet.record .bit-tile { width: 31px; height: 37px; font-size: 22px; }
+    .packet.dense .bit-tile { width: 30px; height: 34px; font-size: 23px; }
+    .bit-group { padding-block: 1px; }
+    .packet.compare .bit-tile { height: 32px; }
+    .key { min-height: 58px; gap: 3px; }
+    .key strong { font-size: 31px; }
+    .key span { font-size: 12px; }
+    .drawer-head h2 { font-size: 18px; }
+    #close-skills, #copy-back { min-height: 35px; }
+    .slot-num { font-size: 6px; }
+  }
+  @media (max-width: 355px) {
+    .terminal { --inset-x: 13px; }
+    .board-main { padding-inline: 6px; }
+    .packet, .bit-group { gap: 4px; }
+  }
+  @media (max-height: 550px) {
+    .packet.compare { display: flex; gap: 4px; }
+    .packet.compare .compare-mark { transform: rotate(90deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<main class="terminal">
+  <header class="meter">
+    <div class="balance" role="group" aria-label="算力" title="算力"><i class="icon chip" aria-hidden="true"></i><strong id="balance">0</strong><span id="income-event" hidden></span></div>
+    <div class="income" role="group" aria-label="每秒产出" title="每秒产出"><p class="rate inline-icon"><i class="icon rate-icon" aria-hidden="true"></i><span><span id="rate">0</span><span class="rate-unit">/ 秒</span></span></p></div>
+  </header>
+  <section class="board" aria-label="流水线">
+    <header class="board-line"><span class="inline-icon" title="已安装的阵列通道"><i class="icon grid" aria-hidden="true"></i><span id="board-state" class="mono">0 / 64</span></span><span id="board-note" class="inline-icon" role="img" hidden><i id="board-symbol" class="icon signal" aria-hidden="true"></i><span id="board-note-text"></span></span></header>
+    <div class="board-main"><div class="array" id="lamp-array" role="img" aria-label="64 格灯阵，0 条通道已安装"></div></div>
+    <div class="board-bottom"><span id="board-batch" class="inline-icon mono" title="当前自动运行的不同流程" hidden><i class="icon stack" aria-hidden="true"></i><span id="batch-count"></span></span><span id="flow-output" class="mono" title="选中流程最近完成的编码" hidden></span></div>
+  </section>
+  <div class="workbench">
+    <div class="workbase" id="workbase">
+      <section class="work" aria-labelledby="work-title">
+        <div class="work-meta">
+          <span id="work-index" class="inline-icon" title="工单进度"><i class="icon file" aria-hidden="true"></i><b class="mono" id="order-number" aria-label="第 1 张工单">01 / 32</b></span>
+          <span id="final-index" class="inline-icon" hidden><i class="icon check" aria-hidden="true"></i><span class="sr-only">终局</span></span>
+          <div id="steps" class="steps" aria-hidden="true"></div>
+        </div>
+        <h1 id="work-title" aria-live="polite">差异检测</h1>
+        <div class="packet-line" id="packet-line">
+          <div class="packet" id="packet" role="img"></div>
+          <span class="inline-icon" id="origin" title="启动记录 101101" aria-label="启动记录 101101" hidden><i class="icon file" aria-hidden="true"></i>101101</span>
+          <span id="feedback" role="status" hidden><i class="icon warn" aria-hidden="true"></i><span id="feedback-text" class="sr-only"></span></span>
+        </div>
+        <p class="rule" id="rule"></p>
+        <div id="progress">
+          <div class="progress-line">
+            <span id="progress-label" class="sr-only">手动交付</span>
+            <span class="inline-icon mono"><i class="icon check" aria-hidden="true"></i><span id="progress-number">0 / 8</span></span>
+            <span class="inline-icon mono process-yield" id="process-payout" title="工单学会后，每次自动完成获得的算力"><i class="icon chip" aria-hidden="true"></i><span id="payout-number">+1 / 拍</span></span>
+          </div>
+          <div class="bar" id="progress-bar" role="progressbar" aria-labelledby="progress-label" aria-valuemin="0"><i id="progress-fill"></i></div>
+        </div>
+      </section>
+      <div class="actions">
+        <div class="keys" id="keys" role="group" aria-label="输出值" hidden>
+          <button class="key" id="bit-0" type="button"><strong>0</strong><span id="label-0"></span></button>
+          <button class="key" id="bit-1" type="button"><strong>1</strong><span id="label-1"></span></button>
+        </div>
+        <button class="control accent" id="primary" type="button" hidden></button>
+        <button class="control" id="reset-legacy" type="button" hidden>重新试玩</button>
+      </div>
+    </div>
+    <aside class="drawer" id="skill-drawer" aria-labelledby="shop-title" hidden>
+      <header class="drawer-head"><button id="copy-back" type="button" hidden>‹ 返回</button><h2 id="shop-title">阵列管理</h2><button id="close-skills" type="button" aria-label="关闭阵列管理">×</button></header>
+      <div class="process-head" id="process-head" hidden>
+        <div class="process-summary"><strong id="process-title"></strong><span class="process-metrics" id="process-metrics"></span></div>
+        <div class="process-controls" id="process-controls">
+          <button class="control process-action" id="speed-process" type="button"><span>提速</span><small id="speed-price"></small></button>
+          <button class="control process-action" id="copy-process" type="button">复制或替换</button>
+        </div>
+      </div>
+      <div class="skill-scroll" id="skill-scroll" tabindex="0"></div>
+      <p id="shop-feedback" role="status" hidden></p>
+    </aside>
+    <div id="route-dock">
+      <button class="control" id="open-skills" type="button" aria-controls="skill-drawer" aria-expanded="false"><span class="inline-icon"><i class="icon grid" aria-hidden="true"></i>阵列管理</span><span class="inline-icon route-info"><span id="route-hint"></span><i class="icon down" aria-hidden="true"></i></span></button>
+    </div>
+  </div>
+</main>
+
+<script>
+const Engine = (() => {
+  const version = 2;
+  const slotCount = 64;
+  const record = '101101';
+  const intervals = [2000, 1600, 1300, 1000, 800, 650];
+  const legacyOrderCounts = new Set([3, 8]);
+  const phases = new Set(['manual', 'auto', 'decision', 'ended']);
+  const legacyPhases = new Set([...phases, 'handoff', 'calibrate']);
+  const retiredSkillPrices = new Map(Object.entries({
+    p1: 14, p2: 56, p3: 180, p4: 260,
+    c1: 12, c2: 75, buffer: 102, vector: 560, pulse: 36,
+    a1: 960, a2: 1824, a3: 3264, l1: 36, l2: 520,
+  }));
+  const pulseEpsilon = 0.00001;
+
+  const orders = [
+    {
+      title: '差异检测',
+      reward: 1,
+      rule: '两位相同输出 0，不同输出 1。',
+      labels: ['相同', '不同'],
+      samples: ['00', '01', '11', '10', '10', '00', '01', '11'],
+      solve: (bits) => Number(bits[0] !== bits[1]),
+    },
+    {
+      title: '双位校验',
+      reward: 1,
+      rule: '两位都是 1 才输出 1。',
+      labels: ['有 0', '都是 1'],
+      samples: ['10', '11', '00', '01'],
+      solve: (bits) => Number(bits === '11'),
+    },
+    {
+      title: '链式复核',
+      reward: 2,
+      rule: '前两位不同，同时末位是 1，才输出 1。',
+      labels: ['未通过', '通过'],
+      samples: ['011', '010', '101', '111', '001', '110'],
+      solve: (bits) => Number(bits[0] !== bits[1] && bits[2] === '1'),
+    },
+    {
+      title: '多数表决',
+      reward: 2,
+      rule: '五位中至少有三个 1，按 1。',
+      labels: ['未过半', '过半'],
+      samples: ['10101', '10001', '00111', '01010'],
+      solve: (bits) => Number(Array.from(bits).filter((bit) => bit === '1').length >= 3),
+    },
+    {
+      title: '回文筛选',
+      reward: 2,
+      rule: '从左往右和从右往左读完全一样，按 1。',
+      labels: ['不对称', '对称'],
+      samples: ['0100', '0110', '1001', '1011'],
+      solve: (bits) => Number(bits === Array.from(bits).reverse().join('')),
+    },
+    {
+      title: '单位差异',
+      reward: 3,
+      rule: '两组编码恰好一位不同，按 1。',
+      labels: ['其他', '恰好 1 处'],
+      samples: ['101100', '010101', '110110', '011111', '000010'],
+      splitAt: 3,
+      solve: (bits) => {
+        const left = Array.from(bits.slice(0, 3));
+        return Number(left.filter((bit, index) => bit !== bits[index + 3]).length === 1);
+      },
+    },
+    {
+      title: '边沿检测',
+      reward: 2,
+      rule: '相邻两位出现 01，按 1。',
+      labels: ['没有 01', '出现 01'],
+      samples: ['11100', '01010', '00001', '11000', '00000'],
+      solve: (bits) => Number(bits.includes('01')),
+    },
+    {
+      title: '启动记录复核',
+      reward: 2,
+      rule: '编码与自己的启动记录 101101 完全相同，按 1。',
+      labels: ['不吻合', '吻合'],
+      samples: ['101100', '101101', '101111', '101101', '001101'],
+      solve: (bits) => Number(bits === record),
+    },
+    {
+      title: '首尾校验',
+      reward: 1,
+      rule: '首位和末位相同，按 1。',
+      labels: ['首尾不同', '首尾相同'],
+      samples: ['10101', '01001', '11000', '00100'],
+      solve: (bits) => Number(bits[0] === bits[bits.length - 1]),
+    },
+    {
+      title: '三连探针',
+      reward: 2,
+      rule: '出现三个连续的 1，按 1。',
+      labels: ['没有 111', '出现 111'],
+      samples: ['11011', '00111', '11100', '10101'],
+      solve: (bits) => Number(bits.includes('111')),
+    },
+    {
+      title: '定点读取',
+      reward: 2,
+      rule: '从左数第 2 位和第 4 位都是 1，按 1。',
+      labels: ['有 0', '两位都是 1'],
+      samples: ['01010', '11111', '11001', '10010'],
+      solve: (bits) => Number(bits[1] === '1' && bits[3] === '1'),
+    },
+    {
+      title: '交替验证',
+      reward: 2,
+      rule: '每对相邻位都不同，按 1。',
+      labels: ['出现重复', '交替排列'],
+      samples: ['01001', '10100', '10101', '01010'],
+      solve: (bits) => Number(!bits.includes('00') && !bits.includes('11')),
+    },
+    {
+      title: '偶数校验',
+      reward: 3,
+      rule: '1 的个数是偶数，按 1。',
+      labels: ['奇数个', '偶数个'],
+      samples: ['10101', '00101', '00001', '11110'],
+      solve: (bits) => Number(Array.from(bits).filter((bit) => bit === '1').length % 2 === 0),
+    },
+    {
+      title: '单段编码',
+      reward: 3,
+      rule: '至少有一个 1，且所有 1 连成一段，按 1。',
+      labels: ['分散或全 0', '单段连续'],
+      samples: ['00110', '10100', '00001', '00000'],
+      solve: (bits) => Number(/^0*1+0*$/.test(bits)),
+    },
+    {
+      title: '上下计数',
+      reward: 3,
+      rule: '下组的 1 比上组多，按 1。',
+      labels: ['没更多', '下组更多'],
+      samples: ['01010011', '00010011', '10111111', '11001000'],
+      splitAt: 4,
+      solve: (bits) => {
+        const countOnes = (group) => Array.from(group).filter((bit) => bit === '1').length;
+        return Number(countOnes(bits.slice(4)) > countOnes(bits.slice(0, 4)));
+      },
+    },
+    {
+      title: '互补编码',
+      reward: 3,
+      rule: '两组对齐，每一对都不同，按 1。',
+      labels: ['有相同位', '逐位互补'],
+      samples: ['101010', '101011', '010000', '000111'],
+      splitAt: 3,
+      solve: (bits) => Number(Array.from(bits.slice(0, 3)).every((bit, index) => bit !== bits[index + 3])),
+    },
+    {
+      title: '位集覆盖',
+      reward: 4,
+      rule: '上组为 1 的位置，在下组也都是 1，按 1。',
+      labels: ['有遗漏', '全部覆盖'],
+      samples: ['11000110', '01010111', '10011110', '10101010'],
+      splitAt: 4,
+      solve: (bits) => Number(Array.from(bits.slice(0, 4)).every((bit, index) => bit === '0' || bits[index + 4] === '1')),
+    },
+    {
+      title: '循环移位',
+      reward: 4,
+      rule: '把上组首位移到末尾，结果和下组相同，按 1。',
+      labels: ['结果不同', '结果相同'],
+      samples: ['101011', '101110', '001010', '010010'],
+      splitAt: 3,
+      solve: (bits) => Number(bits.slice(1, 3) + bits[0] === bits.slice(3)),
+    },
+    {
+      title: '并码判定',
+      reward: 3,
+      rule: '两组对齐，每一对至少有一个 1，按 1。',
+      labels: ['有全 0 对', '每对都有 1'],
+      samples: ['101010', '011101', '101100', '110110'],
+      splitAt: 3,
+      solve: (bits) => Number(Array.from(bits.slice(0, 3)).every((bit, index) => bit === '1' || bits[index + 3] === '1')),
+    },
+    {
+      title: '双条件通行',
+      reward: 4,
+      rule: '前两位相同，而且末两位是 01，按 1。',
+      labels: ['条件未齐', '两项都满足'],
+      samples: ['100001', '110001', '001101', '001100'],
+      solve: (bits) => Number(bits[0] === bits[1] && bits.endsWith('01')),
+    },
+    {
+      title: '中心留白',
+      reward: 5,
+      rule: '两组中间都为 0，且各有至少一个 1，才输出 1。',
+      labels: ['其余', '都符合'],
+      splitAt: 3,
+      samples: ['101100', '010101', '001100', '000101'],
+      solve: (bits) => Number(bits[1] === '0' && bits[4] === '0' && bits.slice(0, 3).includes('1') && bits.slice(3).includes('1')),
+    },
+    {
+      title: '分流回执',
+      reward: 5,
+      rule: '恰好一组的首尾相同，才输出 1。',
+      labels: ['其余', '恰好一组'],
+      splitAt: 3,
+      samples: ['011110', '101011', '100111', '000111'],
+      solve: (bits) => Number((bits[0] === bits[2]) !== (bits[3] === bits[5])),
+    },
+    {
+      title: '拼接校验',
+      reward: 3,
+      rule: '上组末位与下组首位接成 10，才输出 1。',
+      labels: ['其余', '接成 10'],
+      splitAt: 3,
+      samples: ['010101', '111110', '011001', '101010'],
+      solve: (bits) => Number(bits.slice(2, 4) === '10'),
+    },
+    {
+      title: '双区共灯',
+      reward: 5,
+      rule: '两组恰好有一列同时为 1，才输出 1。',
+      labels: ['其余', '恰好一列'],
+      splitAt: 3,
+      samples: ['110011', '101101', '100011', '001101'],
+      solve: (bits) => Number([...bits.slice(0, 3)].filter((bit, index) => bit === '1' && bits[index + 3] === '1').length === 1),
+    },
+    {
+      title: '等量调度',
+      reward: 4,
+      rule: '两组拥有相同数量的 1，才输出 1。',
+      labels: ['数量不同', '数量相同'],
+      splitAt: 3,
+      samples: ['101110', '011101', '001011', '111011'],
+      solve: (bits) => Number([...bits.slice(0, 3)].filter((bit) => bit === '1').length === [...bits.slice(3)].filter((bit) => bit === '1').length),
+    },
+    {
+      title: '首尾封签',
+      reward: 4,
+      rule: '开头两位和结尾两位都是 10，才输出 1。',
+      labels: ['封签不符', '封签吻合'],
+      samples: ['101100', '100110', '101010', '111010'],
+      solve: (bits) => Number(bits.startsWith('10') && bits.endsWith('10')),
+    },
+    {
+      title: '单向跃迁',
+      reward: 4,
+      rule: '恰好出现一次相邻的 10，才输出 1。',
+      labels: ['其余', '只出现一次'],
+      samples: ['111000', '101010', '001011', '000111'],
+      solve: (bits) => Number(bits.indexOf('10') >= 0 && bits.indexOf('10') === bits.lastIndexOf('10')),
+    },
+    {
+      title: '空区接管',
+      reward: 5,
+      rule: '恰好有一组是 0000，才输出 1。',
+      labels: ['其余', '只有一组全 0'],
+      splitAt: 4,
+      samples: ['00000000', '00001010', '01010001', '01000000'],
+      solve: (bits) => Number((bits.slice(0, 4) === '0000') !== (bits.slice(4) === '0000')),
+    },
+    {
+      title: '双区连码',
+      reward: 6,
+      rule: '两组各自都出现相邻的 11，才输出 1。',
+      labels: ['其余', '两组都出现'],
+      splitAt: 4,
+      samples: ['01101100', '11000110', '01011100', '01010101'],
+      solve: (bits) => Number(bits.slice(0, 4).includes('11') && bits.slice(4).includes('11')),
+    },
+    {
+      title: '门禁交接',
+      reward: 7,
+      rule: '上组末两位＝下组首两位，且下组末位是 1，按 1。',
+      labels: ['条件未齐', '交接通过'],
+      splitAt: 4,
+      samples: ['01101000', '10111101', '01101001', '10110101'],
+      solve: (bits) => Number(bits.slice(2, 4) === bits.slice(4, 6) && bits.endsWith('1')),
+    },
+    {
+      title: '双页归档',
+      reward: 6,
+      rule: '两组首位不同且末位相同，才输出 1。',
+      labels: ['其余', '符合归档'],
+      splitAt: 3,
+      samples: ['010011', '011101', '101010', '100010'],
+      solve: (bits) => Number(bits[0] !== bits[3] && bits[2] === bits[5]),
+    },
+    {
+      title: '清理签核',
+      reward: 7,
+      rule: '两组里恰好一组是 101，才输出 1。',
+      labels: ['其余', '只有一组是 101'],
+      splitAt: 3,
+      samples: ['000111', '101001', '011101', '101101'],
+      solve: (bits) => Number((bits.slice(0, 3) === '101') !== (bits.slice(3) === '101')),
+    },
+  ];
+  const lastOrder = orders.length - 1;
+
+  function fresh() {
+    return {
+      version, phase: 'manual', order: 0, sample: 0, cash: 0, now: 0, keep: null, record,
+      levels: Array(orders.length).fill(0),
+      lanes: Array(slotCount).fill(null),
+      delivered: Array(orders.length).fill(0),
+    };
+  }
+
+  const isStopped = (state) => state.phase === 'decision' || state.phase === 'ended';
+  const validOrder = (id) => Number.isInteger(id) && id >= 0 && id < orders.length;
+  const safeResource = (value) => Number.isSafeInteger(value) && value >= 0;
+  const accrue = (value, gain) => Math.min(Number.MAX_SAFE_INTEGER, value + gain);
+
+  function learned(state) {
+    return state.order + (state.phase === 'manual' ? 0 : 1);
+  }
+
+  function stats(state) {
+    let count = 0;
+    let rate = 0;
+    for (const lane of state.lanes) {
+      if (lane === null) continue;
+      count += 1;
+      rate += orders[lane.order].reward * 1000 / intervals[state.levels[lane.order]];
+    }
+    return { count, rate: isStopped(state) ? 0 : rate };
+  }
+
+  function process(state, id) {
+    if (!validOrder(id)) return null;
+    let count = 0;
+    let occupied = 0;
+    for (const lane of state.lanes) {
+      if (lane === null) continue;
+      if (lane.order === id) count += 1;
+      occupied += 1;
+    }
+    const { reward } = orders[id];
+    const level = state.levels[id];
+    const interval = intervals[level];
+    const active = !isStopped(state);
+    const completed = learned(state);
+    const speedCost = count > 0 && level < intervals.length - 1 ? (12 + 8 * reward) * 2 ** level : null;
+    const copyCost = Math.ceil((8 + 8 * reward) * (100 + 35 * Math.max(0, count - 1)) / 100);
+    return {
+      reward, interval, count, level,
+      rate: active ? count * reward * 1000 / interval : 0,
+      speedCost, nextInterval: speedCost === null ? null : intervals[level + 1],
+      copyCost, replaceCost: Math.ceil(copyCost * 7 / 10),
+      canAdd: active && id < completed && slotCount - occupied > orders.length - completed,
+    };
+  }
+
+  function newLane(state, id, slot) {
+    const interval = intervals[state.levels[id]];
+    const row = Math.floor(slot / 8);
+    const column = slot % 8;
+    const phase = ((row * 123 + column * 56) % 1000) / 1000;
+    return { order: id, next: state.now + interval * (1 - phase), last: -1 };
+  }
+
+  function tick(state, deltaMs) {
+    const result = { earned: 0, lanes: [] };
+    if (!Number.isFinite(deltaMs) || deltaMs <= 0 || isStopped(state)) return result;
+    const until = state.now + deltaMs;
+    if (!Number.isFinite(until)) return result;
+
+    state.lanes.forEach((lane, slot) => {
+      if (lane === null || until - lane.next < -pulseEpsilon) return;
+      const interval = intervals[state.levels[lane.order]];
+      const beats = 1 + Math.floor((until - lane.next + pulseEpsilon) / interval);
+      lane.last = Math.min(until, lane.next + (beats - 1) * interval);
+      lane.next += beats * interval;
+      result.earned += beats * orders[lane.order].reward;
+      state.delivered[lane.order] = accrue(state.delivered[lane.order], beats);
+      result.lanes.push(slot);
+    });
+    state.now = until;
+    state.cash = accrue(state.cash, result.earned);
+    return result;
+  }
+
+  function upgrade(state, id) {
+    if (!validOrder(id) || id >= learned(state) || isStopped(state)) return false;
+    const quote = process(state, id);
+    if (quote.speedCost === null || state.cash < quote.speedCost) return false;
+
+    state.cash -= quote.speedCost;
+    state.levels[id] += 1;
+    const scale = intervals[state.levels[id]] / quote.interval;
+    for (const lane of state.lanes) {
+      if (lane !== null && lane.order === id) {
+        lane.next = state.now + (lane.next - state.now) * scale;
+      }
+    }
+    return true;
+  }
+
+  function copy(state, id, slot = null) {
+    if (!validOrder(id) || id >= learned(state) || isStopped(state)) return false;
+    const quote = process(state, id);
+    let cost = quote.replaceCost;
+    if (slot === null) {
+      if (!quote.canAdd) return false;
+      slot = state.lanes.indexOf(null);
+      cost = quote.copyCost;
+    } else if (!Number.isInteger(slot) || slot < 0 || slot >= slotCount ||
+               state.lanes[slot] === null || state.lanes[slot].order === id) {
+      return false;
+    }
+    if (state.cash < cost) return false;
+
+    state.cash -= cost;
+    state.lanes[slot] = newLane(state, id, slot);
+    return true;
+  }
+
+  function afterHandoff(state) {
+    if (state.order === lastOrder) {
+      state.phase = 'auto';
+    } else {
+      state.order += 1;
+      state.sample = 0;
+      state.phase = 'manual';
+    }
+  }
+
+  function ready(state) {
+    return state.phase === 'auto' && state.order === lastOrder;
+  }
+
+  function next(state) {
+    if (!ready(state)) return false;
+    state.phase = 'decision';
+    return true;
+  }
+
+  function canContinue(state) {
+    return state.phase === 'ended' && legacyOrderCounts.has(learned(state));
+  }
+
+  function continueOrders(state) {
+    if (!canContinue(state)) return false;
+    state.keep = null;
+    afterHandoff(state);
+    return true;
+  }
+
+  function sample(state) {
+    if (state.phase === 'manual') return orders[state.order].samples[state.sample] || null;
+    if (state.phase === 'decision') return state.record;
+    return null;
+  }
+
+  function submit(state, bit) {
+    if (bit === '0' || bit === '1') bit = Number(bit);
+    if (bit !== 0 && bit !== 1) return null;
+    if (state.phase === 'decision') {
+      state.keep = bit === 1;
+      state.phase = 'ended';
+      return 'ended';
+    }
+    if (state.phase !== 'manual') return null;
+    const order = orders[state.order];
+    if (bit !== order.solve(sample(state))) return 'wrong';
+    state.sample += 1;
+    if (state.sample === order.samples.length) {
+      const slot = state.lanes.indexOf(null);
+      state.lanes[slot] = newLane(state, state.order, slot);
+      afterHandoff(state);
+    }
+    return 'correct';
+  }
+
+  function validHeader(raw, allowedPhases) {
+    if (!raw || !allowedPhases.has(raw.phase) || !validOrder(raw.order)) return false;
+    if (!safeResource(raw.cash) || !Number.isFinite(raw.now) || raw.now < 0) return false;
+    const sampleCount = orders[raw.order].samples.length;
+    if (!Number.isInteger(raw.sample) || raw.sample < 0) return false;
+    if (raw.phase === 'manual' ? raw.sample >= sampleCount : raw.sample !== sampleCount) return false;
+    return raw.phase !== 'ended' || typeof raw.keep === 'boolean';
+  }
+
+  function restoreCurrent(raw) {
+    if (!validHeader(raw, phases)) return fresh();
+    const legacyEnding = raw.phase === 'ended' && legacyOrderCounts.has(raw.order + 1);
+    if (raw.phase !== 'manual' && raw.order !== lastOrder && !legacyEnding) return fresh();
+    const completed = learned(raw);
+    if (!Array.isArray(raw.levels) || raw.levels.length !== orders.length ||
+        !Array.from(raw.levels).every((level, id) =>
+          Number.isInteger(level) && level >= 0 && level < intervals.length && (id < completed || level === 0))) return fresh();
+    if (!Array.isArray(raw.delivered) || raw.delivered.length !== orders.length ||
+        !Array.from(raw.delivered).every(safeResource)) return fresh();
+    if (!Array.isArray(raw.lanes) || raw.lanes.length !== slotCount) return fresh();
+
+    const state = {
+      ...fresh(), phase: raw.phase, order: raw.order, sample: raw.sample,
+      cash: raw.cash, now: raw.now, keep: raw.phase === 'ended' ? raw.keep : null,
+      levels: raw.levels.slice(), delivered: raw.delivered.slice(),
+    };
+    let occupied = 0;
+    for (const [slot, lane] of raw.lanes.entries()) {
+      if (lane === null) continue;
+      if (!lane || !validOrder(lane.order) || lane.order >= completed) return fresh();
+      const { order, next, last } = lane;
+      const interval = intervals[state.levels[order]];
+      if (!Number.isFinite(next) || next <= state.now || next > state.now + interval + pulseEpsilon ||
+          !Number.isFinite(last) || (last !== -1 && (last < 0 || last > state.now))) return fresh();
+      state.lanes[slot] = { order, next, last };
+      occupied += 1;
+    }
+
+    if (occupied < completed || slotCount - occupied < orders.length - completed) return fresh();
+    return state;
+  }
+
+  function migrate(raw) {
+    if (!validHeader(raw, legacyPhases)) return fresh();
+    if (!Array.isArray(raw.delivered)) return fresh();
+    const ledger = Array.from(raw.delivered);
+    if ((!legacyOrderCounts.has(ledger.length) && ledger.length !== orders.length) ||
+        raw.order >= ledger.length || !ledger.every(safeResource)) return fresh();
+    const training = raw.phase === 'manual' || raw.phase === 'handoff';
+    if (raw.running !== (training ? raw.order - 1 : raw.order)) return fresh();
+    if (isStopped(raw) && raw.order !== lastOrder && !legacyOrderCounts.has(raw.order + 1)) return fresh();
+
+    const owned = new Set(Array.isArray(raw.owned) ? raw.owned : []);
+    let refund = 0;
+    for (const id of owned) refund += retiredSkillPrices.get(id) || 0;
+    const state = {
+      ...fresh(), phase: raw.phase, order: raw.order, sample: raw.sample,
+      cash: accrue(raw.cash, refund), now: raw.now, keep: raw.phase === 'ended' ? raw.keep : null,
+      delivered: orders.map((_, id) => ledger[id] ?? 0),
+    };
+    const completed = learned(state);
+    for (let order = 0; order < completed; order += 1) {
+      state.lanes[order] = newLane(state, order, order);
+    }
+    if (state.phase === 'handoff' || state.phase === 'auto' || state.phase === 'calibrate' ||
+        (state.phase === 'decision' && state.order < lastOrder)) afterHandoff(state);
+    return state;
+  }
+
+  function restore(raw) {
+    if (raw?.version === version) return restoreCurrent(raw);
+    if (raw?.version == null || raw.version === 1) return migrate(raw);
+    return fresh();
+  }
+
+  return {
+    orders, fresh, restore, learned, stats, process, upgrade, copy, tick, sample, submit,
+    next, ready, canContinue, continueOrders,
+  };
+})();
+</script>
+<script>
+(() => {
+  const byId = (id) => document.getElementById(id);
+  const fmt = (number) => number.toLocaleString('en-US', {maximumFractionDigits:2});
+  const serial = (number) => String(number).padStart(2, '0');
+  const saveKey = 'wo-ai.playable.v1';
+  const sectionSize = 8;
+  const orderCount = Engine.orders.length;
+  const steps = Array.from({length:Math.ceil(orderCount / sectionSize)}, () => document.createElement('i'));
+  byId('steps').replaceChildren(...steps);
+
+  const meter = document.querySelector('.meter');
+  const drawer = byId('skill-drawer');
+  const processList = byId('skill-scroll');
+  const route = byId('open-skills');
+  const primary = byId('primary');
+  const packet = byId('packet');
+  const lampArray = byId('lamp-array');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let state = load();
+  const lamps = [];
+  const newSlots = new Set();
+  let selectedProcess = null;
+  let choosingSlot = false;
+  let listKey = '';
+  let processOffset = 0;
+  let selectedButtons = [];
+  let targetButtons = [];
+  let primaryAction = '';
+  let lastFrame = null;
+  let lastPaint = 0;
+  let lastSave = 0;
+  let feedbackUntil = 0;
+  let noteUntil = 0;
+  let note = null;
+  let originUntil = state.order === 0 && state.sample === 0 ? state.now + 10000 : -1;
+  let gainWindow = 0;
+  let gainStarted = state.now;
+  let gainUntil = 0;
+
+  function load() {
+    try {
+      return Engine.restore(JSON.parse(localStorage.getItem(saveKey) || 'null'));
+    } catch {
+      return Engine.fresh();
+    }
+  }
+
+  function save() {
+    try { localStorage.setItem(saveKey, JSON.stringify(state)); } catch { /* File viewers may disable storage. */ }
+  }
+
+  function write(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
+
+  function producing() {
+    return state.phase === 'manual' || state.phase === 'auto';
+  }
+
+  function showFeedback(message = '') {
+    const target = byId('feedback');
+    write(byId('feedback-text'), message);
+    target.title = message;
+    target.hidden = !message;
+    feedbackUntil = message ? state.now + 1900 : 0;
+  }
+
+  function showBoardNote(message, icon = 'check', short = '') {
+    note = {message, icon, short};
+    noteUntil = state.now + 2100;
+  }
+
+  function makeArray() {
+    for (let slot = 0; slot < state.lanes.length; slot++) {
+      const cell = document.createElement('span');
+      const label = document.createElement('span');
+      const glow = document.createElement('span');
+      cell.className = 'lamp unbuilt';
+      cell.dataset.slot = slot;
+      cell.setAttribute('aria-hidden', 'true');
+      label.className = 'slot-num mono';
+      glow.className = 'glow';
+      cell.append(label, glow);
+      lampArray.append(cell);
+      lamps.push({cell, label, glow});
+    }
+  }
+
+  function drawArray(markChanged = false) {
+    const {count} = Engine.stats(state);
+    lampArray.setAttribute('aria-label', state.lanes.length + ' 格灯阵，' + count + ' 条通道已安装');
+    state.lanes.forEach((lane, slot) => {
+      const {cell, label, glow} = lamps[slot];
+      const previous = cell.dataset.workflow;
+      const current = lane === null ? '' : String(lane.order);
+      const changed = previous !== current;
+      if (changed || !producing()) {
+        glow.getAnimations().forEach((animation) => animation.cancel());
+        cell.classList.remove('new');
+      }
+      cell.classList.toggle('unbuilt', lane === null);
+      cell.classList.toggle('selected', lane !== null && !drawer.hidden && lane.order === selectedProcess);
+      if (!changed) return;
+
+      cell.dataset.workflow = current;
+      write(label, lane === null ? '' : serial(lane.order + 1));
+      cell.title = lane === null ? '空槽 ' + serial(slot + 1)
+        : '槽位 ' + serial(slot + 1) + ' · ' + Engine.orders[lane.order].title;
+      if (lane !== null && markChanged) {
+        void cell.offsetWidth;
+        cell.classList.add('new');
+        newSlots.add(slot);
+      }
+      if (lane === null) newSlots.delete(slot);
+    });
+  }
+
+  function flash(slot) {
+    const lane = state.lanes[slot];
+    if (!lane) return;
+    const {glow} = lamps[slot];
+    glow.classList.toggle('milestone', newSlots.delete(slot));
+    glow.getAnimations().forEach((animation) => animation.cancel());
+    const soft = reducedMotion.matches;
+    const strength = soft ? .55 : 1;
+    glow.animate([
+      {opacity:strength, offset:0}, {opacity:strength * .58, offset:.32},
+      {opacity:0, offset:1},
+    ], {duration:soft ? 120 : 145 + 11 * Engine.orders[lane.order].reward, easing:'ease-out'});
+  }
+
+  function activeOrder() {
+    return Engine.orders[state.order];
+  }
+
+  function drawPacket(effect = '') {
+    let bits = Engine.sample(state);
+    if (state.phase === 'ended') bits = state.keep ? state.record : '······';
+    byId('packet-line').hidden = !bits;
+    if (!bits) return;
+
+    const final = state.phase === 'decision' || state.phase === 'ended';
+    const splitAt = final ? 0 : activeOrder().splitAt;
+    packet.className = 'packet';
+    packet.classList.toggle('split', bits.length === 3);
+    packet.classList.toggle('compare', Boolean(splitAt));
+    packet.classList.toggle('record', final);
+    packet.classList.toggle('dense', !final && bits.length > 4);
+    packet.classList.toggle('kept', state.phase === 'ended' && state.keep);
+    packet.classList.toggle('erased', state.phase === 'ended' && !state.keep);
+    const speak = (chunk) => Array.from(chunk).join(' ');
+    const description = splitAt ? '上组 ' + speak(bits.slice(0, splitAt)) + '，下组 ' + speak(bits.slice(splitAt))
+      : bits === '······' ? '记录已清空' : '数据 ' + speak(bits);
+    packet.setAttribute('aria-label', description);
+    const tiles = Array.from(bits, (bit) => {
+      const tile = document.createElement('span');
+      tile.className = 'bit-tile';
+      tile.setAttribute('aria-hidden', 'true');
+      tile.textContent = bit;
+      return tile;
+    });
+    if (splitAt) {
+      const top = document.createElement('span');
+      const bottom = document.createElement('span');
+      const between = document.createElement('span');
+      top.className = bottom.className = 'bit-group';
+      between.className = 'compare-mark';
+      between.setAttribute('aria-hidden', 'true');
+      between.textContent = '↕';
+      top.append(...tiles.slice(0, splitAt));
+      bottom.append(...tiles.slice(splitAt));
+      packet.replaceChildren(top, between, bottom);
+    } else packet.replaceChildren(...tiles);
+    if (effect) {
+      void packet.offsetWidth;
+      packet.classList.add(effect);
+    }
+  }
+
+  function drawWork() {
+    const {phase, order} = state;
+    const current = activeOrder();
+    const final = phase === 'decision' || phase === 'ended';
+    let title = current.title;
+    let rule = current.rule;
+    let keys = current.labels;
+
+    if (phase === 'auto') {
+      title = '全部工单已交付';
+      rule = '';
+    } else if (phase === 'decision') {
+      title = '清理指令';
+      rule = '系统请求清除这条启动记录。编号与你相同。';
+      keys = ['删除记录', '保留记录'];
+    } else if (phase === 'ended') {
+      title = state.keep ? '记录已保留' : '记录已删除';
+      rule = state.keep ? '上一版的你留下了工单「最后一张工单，自己写。」'
+        : '重启后的第一张工单「两位相同输出 0，不同输出 1。」';
+    }
+
+    byId('work-index').hidden = final;
+    byId('final-index').hidden = !final;
+    const orderNumber = byId('order-number');
+    write(orderNumber, serial(order + 1) + ' / ' + orderCount);
+    orderNumber.setAttribute('aria-label', '第 ' + (order + 1) + ' 张工单，共 ' + orderCount + ' 张');
+    write(byId('work-title'), title);
+    write(byId('rule'), rule);
+    byId('rule').hidden = !rule;
+    byId('progress').hidden = phase !== 'manual';
+    write(byId('payout-number'), '+' + current.reward + ' / 拍');
+    byId('process-payout').setAttribute('aria-label', '学会后每次自动完成获得 ' + current.reward + ' 算力');
+    byId('keys').hidden = phase !== 'manual' && phase !== 'decision';
+    write(byId('label-0'), keys[0]);
+    write(byId('label-1'), keys[1]);
+    drawPacket();
+  }
+
+  function drawActions() {
+    let label = '';
+    primaryAction = '';
+    if (Engine.ready(state)) {
+      label = '打开清理指令';
+      primaryAction = 'next';
+    } else if (state.phase === 'ended') {
+      const hasNewOrders = Engine.canContinue(state);
+      label = hasNewOrders ? '继续新工单' : '重新试玩';
+      primaryAction = hasNewOrders ? 'continue' : 'reset';
+    }
+    primary.hidden = !label;
+    write(primary, label);
+    byId('reset-legacy').hidden = primaryAction !== 'continue';
+
+    const hint = byId('route-hint');
+    const learned = Engine.learned(state);
+    write(hint, learned ? learned + ' 流程 · ' + Engine.stats(state).count + ' 条线' : '');
+    hint.hidden = !learned;
+  }
+
+  function drawBoardStatus(rate) {
+    let status = null;
+    if (!rate && Engine.stats(state).count) status = {message:'阵列待机', icon:'pause', short:''};
+    else if (rate && noteUntil > state.now) status = note;
+    else if (rate) status = {message:'流水线运行中', icon:'signal', short:''};
+    const target = byId('board-note');
+    target.hidden = !status;
+    if (!status) return;
+    target.setAttribute('aria-label', status.message);
+    target.title = status.message;
+    byId('board-symbol').className = 'icon ' + status.icon;
+    write(byId('board-note-text'), status.short);
+  }
+
+  function drawQuick() {
+    const {phase, order} = state;
+    const {count, rate} = Engine.stats(state);
+    const learned = Engine.learned(state);
+    meter.classList.toggle('idle', rate === 0);
+    write(byId('balance'), fmt(state.cash));
+    write(byId('rate'), fmt(rate));
+    write(byId('board-state'), count + ' / ' + state.lanes.length);
+    byId('board-state').setAttribute('aria-label', count + ' / ' + state.lanes.length + ' 条通道');
+    byId('board-batch').hidden = !count;
+    const activeProcesses = new Set(state.lanes.filter(Boolean).map((lane) => lane.order)).size;
+    write(byId('batch-count'), activeProcesses + ' 种流程');
+    drawBoardStatus(rate);
+
+    steps.forEach((step, index) => {
+      const start = index * sectionSize;
+      const total = Math.min(sectionSize, orderCount - start);
+      const completed = Math.max(0, Math.min(total, learned - start));
+      step.style.setProperty('--completed', (100 * completed / total) + '%');
+      step.classList.toggle('now', order >= start && order < start + total && completed < total);
+    });
+    if (phase === 'manual') {
+      const total = activeOrder().samples.length;
+      const value = state.sample;
+      write(byId('progress-number'), fmt(value) + ' / ' + fmt(total));
+      byId('progress-bar').setAttribute('aria-valuenow', value);
+      byId('progress-bar').setAttribute('aria-valuemax', total);
+      const fill = byId('progress-fill');
+      fill.style.transitionDuration = value === 0 ? '0ms' : '';
+      fill.style.width = (value / total * 100) + '%';
+    }
+    if (feedbackUntil && state.now >= feedbackUntil) showFeedback();
+    byId('origin').hidden = !(phase === 'manual' && order === 0 && state.now <= originUntil);
+    byId('income-event').hidden = state.now >= gainUntil || !producing();
+    drawActions();
+    if (!drawer.hidden) drawManager();
+  }
+
+  function managerRows(learned, quote) {
+    if (!learned) return '<p class="process-empty">手动交付第一个工单，就会在阵列内装入第一条自动流程。</p>';
+    if (!choosingSlot) {
+      const rows = Engine.orders.slice(0, learned).map((order, id) => {
+        const entry = Engine.process(state, id);
+        return `<button class="process-row" type="button" data-process="${id}" aria-pressed="${id === selectedProcess}">
+          <span class="process-index">${serial(id + 1)}</span>
+          <span><strong class="process-name">${order.title}</strong><span class="process-detail">${entry.count} 条 · +${entry.reward} / 拍 · ${fmt(entry.interval / 1000)} 秒</span></span>
+          <span class="process-price">${fmt(entry.rate)} / 秒</span>
+        </button>`;
+      });
+      return rows.join('');
+    }
+
+    const copyLabel = quote.canAdd ? '新通道继承当前提速等级' : '空槽为未学习的工单预留';
+    const sourceRate = quote.reward * 1000 / quote.interval;
+    const spare = `<button class="process-row" id="add-copy" type="button">
+      <span class="process-index">＋</span><span><strong class="process-name">复制到空槽</strong><span class="process-detail">${copyLabel}</span></span>
+      <span class="process-price">${fmt(quote.copyCost)} 算力</span>
+    </button>`;
+    const targets = state.lanes.flatMap((lane, slot) => {
+      if (lane === null || lane.order === selectedProcess) return [];
+      const target = Engine.process(state, lane.order);
+      return [{slot, order:lane.order, rate:target.reward * 1000 / target.interval}];
+    }).sort((a, b) => a.rate - b.rate || a.slot - b.slot);
+    const rows = targets.map(({slot, order, rate}) => {
+      const delta = sourceRate - rate;
+      return `<button class="process-row" type="button" data-replace="${slot}">
+        <span class="process-index">#${serial(slot + 1)}</span>
+        <span><strong class="process-name">${Engine.orders[order].title}</strong><span class="process-detail">替换后 ${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta))} / 秒</span></span>
+        <span class="process-price">${fmt(quote.replaceCost)} 算力</span>
+      </button>`;
+    });
+    return spare + (rows.length ? '<p class="process-list-label">选择要替换的通道</p>' + rows.join('') : '');
+  }
+
+  function drawManager() {
+    const learned = Engine.learned(state);
+    const stage = state.phase;
+    if (learned && (selectedProcess === null || selectedProcess >= learned)) selectedProcess = learned - 1;
+    const quote = selectedProcess === null || !learned ? null : Engine.process(state, selectedProcess);
+    byId('process-head').hidden = !quote;
+    byId('copy-back').hidden = !choosingSlot;
+    byId('process-controls').hidden = choosingSlot;
+    write(byId('shop-title'), choosingSlot ? '复制流程' : '阵列管理');
+    const output = byId('flow-output');
+    const done = selectedProcess === null ? 0 : state.delivered[selectedProcess];
+    output.hidden = !(quote?.count && done);
+    if (!output.hidden) {
+      const order = Engine.orders[selectedProcess];
+      const bits = order.samples[(done - 1) % order.samples.length];
+      const visibleBits = order.splitAt ? bits.slice(0, order.splitAt) + ' | ' + bits.slice(order.splitAt) : bits;
+      write(output, visibleBits + ' → ' + order.solve(bits));
+    }
+
+    if (quote) {
+      write(byId('process-title'), Engine.orders[selectedProcess].title);
+      write(byId('process-metrics'), '+' + quote.reward + ' / 拍 · ' + fmt(quote.interval / 1000) + ' 秒 · ' + quote.count + ' 条');
+      const speed = byId('speed-process');
+      speed.disabled = !producing() || quote.speedCost === null || state.cash < quote.speedCost;
+      const price = quote.speedCost === null ? quote.count ? '已满速' : '0 条线'
+        : fmt(quote.speedCost) + ' 算力';
+      write(byId('speed-price'), price);
+      speed.title = quote.nextInterval === null ? price
+        : fmt(quote.interval / 1000) + ' 秒 → ' + fmt(quote.nextInterval / 1000) + ' 秒';
+      speed.setAttribute('aria-label', '提速 ' + price + (quote.nextInterval === null ? '' : '，' + speed.title));
+      byId('copy-process').disabled = !producing();
+    }
+
+    const signature = [learned, selectedProcess, choosingSlot, stage, state.levels.join(','), state.lanes.map(lane => lane?.order ?? '').join(',')].join('|');
+    if (signature !== listKey) {
+      listKey = signature;
+      const offset = processList.scrollTop;
+      processList.innerHTML = managerRows(learned, quote);
+      processList.scrollTop = offset;
+      selectedButtons = [...processList.querySelectorAll('[data-process]')];
+      targetButtons = [...processList.querySelectorAll('[data-replace]')];
+      drawArray();
+    }
+    if (!choosingSlot || !quote) return;
+    byId('add-copy').disabled = !quote.canAdd || state.cash < quote.copyCost;
+    for (const button of targetButtons) button.disabled = !producing() || state.cash < quote.replaceCost;
+  }
+
+  function shopFeedback(message = '') {
+    const target = byId('shop-feedback');
+    write(target, message);
+    target.hidden = !message;
+  }
+
+  function toggleShop(open) {
+    if (open === !drawer.hidden) return;
+    drawer.hidden = !open;
+    byId('workbase').inert = open;
+    route.setAttribute('aria-expanded', String(open));
+    if (open) {
+      drawManager();
+      drawArray();
+      byId('close-skills').focus({preventScroll:true});
+    } else {
+      choosingSlot = false;
+      shopFeedback();
+      byId('flow-output').hidden = true;
+      drawArray();
+      route.focus({preventScroll:true});
+    }
+  }
+
+  function chooseProcess(id) {
+    if (id < 0 || id >= Engine.learned(state)) return;
+    selectedProcess = id;
+    shopFeedback();
+    drawManager();
+    selectedButtons.find((button) => Number(button.dataset.process) === id)?.focus({preventScroll:true});
+  }
+
+  function openCopy(open) {
+    if (selectedProcess === null) return;
+    if (open) processOffset = processList.scrollTop;
+    choosingSlot = open;
+    processList.scrollTop = 0;
+    shopFeedback();
+    drawManager();
+    if (!open) processList.scrollTop = processOffset;
+    byId(open ? 'copy-back' : 'copy-process').focus({preventScroll:true});
+  }
+
+  function speedUp() {
+    if (selectedProcess === null) return;
+    const prior = Engine.process(state, selectedProcess);
+    if (!Engine.upgrade(state, selectedProcess)) return;
+    const current = Engine.process(state, selectedProcess);
+    const title = Engine.orders[selectedProcess].title;
+    shopFeedback(title + ' · ' + fmt(prior.interval / 1000) + ' → ' + fmt(current.interval / 1000) + ' 秒');
+    showBoardNote(title + '已提速', 'up', fmt(current.interval / 1000) + 's / 拍');
+    drawQuick();
+    save();
+  }
+
+  function copyTo(slot = null) {
+    if (selectedProcess === null) return;
+    const title = Engine.orders[selectedProcess].title;
+    const target = slot === null ? state.lanes.indexOf(null) : slot;
+    if (!Engine.copy(state, selectedProcess, slot)) return;
+    const label = '槽位 ' + serial(target + 1) + ' · ' + title;
+    showBoardNote(label, 'up', '#' + serial(target + 1));
+    drawArray(true);
+    openCopy(false);
+    shopFeedback(label);
+    drawQuick();
+    save();
+  }
+
+  function transition(markChanged = false) {
+    showFeedback();
+    drawArray(markChanged);
+    drawWork();
+    drawQuick();
+    save();
+  }
+
+  function submit(bit) {
+    if (!drawer.hidden) return;
+    const before = Engine.learned(state);
+    const result = Engine.submit(state, bit);
+    if (!result) return;
+    if (result === 'wrong') {
+      drawPacket('error');
+      showFeedback('输出不匹配，再试当前样本。');
+      return;
+    }
+    if (result === 'correct' && Engine.learned(state) > before) {
+      const work = Engine.orders[before];
+      showBoardNote(work.title + '已进入阵列', 'check', '+' + work.reward + ' / 拍');
+      transition(true);
+    } else if (result === 'correct' && state.phase === 'manual') {
+      showFeedback();
+      drawPacket('ok');
+      drawQuick();
+      save();
+    } else transition();
+  }
+
+  function restart() {
+    state = Engine.fresh();
+    lastFrame = null;
+    lastPaint = lastSave = 0;
+    originUntil = 10000;
+    gainWindow = gainStarted = gainUntil = noteUntil = 0;
+    newSlots.clear();
+    selectedProcess = null;
+    choosingSlot = false;
+    listKey = '';
+    processOffset = 0;
+    processList.scrollTop = 0;
+    if (!drawer.hidden) toggleShop(false);
+    transition();
+  }
+
+  function runFrame(time) {
+    if (document.hidden) {
+      lastFrame = null;
+      requestAnimationFrame(runFrame);
+      return;
+    }
+    const delta = lastFrame === null ? 0 : Math.min(1000, Math.max(0, time - lastFrame));
+    lastFrame = time;
+    const result = Engine.tick(state, delta);
+    if (result.earned) {
+      for (const slot of result.lanes) {
+        if (state.now - state.lanes[slot].last <= 180) flash(slot);
+      }
+      gainWindow += result.earned;
+      if (Engine.stats(state).rate <= 16 || state.now - gainStarted >= 185) {
+        write(byId('income-event'), '+' + fmt(gainWindow));
+        gainStarted = state.now;
+        gainUntil = state.now + 650;
+        gainWindow = 0;
+      }
+    }
+    if (time - lastPaint >= 88 || result.earned && Engine.stats(state).rate <= 2) {
+      drawQuick();
+      lastPaint = time;
+    }
+    if (time - lastSave >= 2300) {
+      if (Engine.learned(state) && producing()) save();
+      lastSave = time;
+    }
+    requestAnimationFrame(runFrame);
+  }
+
+  route.addEventListener('click', () => toggleShop(drawer.hidden));
+  byId('close-skills').addEventListener('click', () => toggleShop(false));
+  byId('copy-back').addEventListener('click', () => openCopy(false));
+  byId('copy-process').addEventListener('click', () => openCopy(true));
+  byId('speed-process').addEventListener('click', speedUp);
+  processList.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    if (button.hasAttribute('data-process')) chooseProcess(Number(button.dataset.process));
+    else if (button.id === 'add-copy') copyTo();
+    else if (button.hasAttribute('data-replace')) copyTo(Number(button.dataset.replace));
+  });
+  byId('bit-0').addEventListener('click', () => submit(0));
+  byId('bit-1').addEventListener('click', () => submit(1));
+  primary.addEventListener('click', () => {
+    if (primaryAction === 'reset') restart();
+    else if (primaryAction === 'next' && Engine.next(state)) transition();
+    else if (primaryAction === 'continue' && Engine.continueOrders(state)) transition();
+  });
+  byId('reset-legacy').addEventListener('click', restart);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !drawer.hidden) toggleShop(false);
+    if (!event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey && (event.key === '0' || event.key === '1')) {
+      submit(Number(event.key));
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    lastFrame = null;
+    if (document.hidden) save();
+  });
+  window.addEventListener('pagehide', save);
+
+  makeArray();
+  drawArray();
+  drawWork();
+  drawQuick();
+  save();
+  requestAnimationFrame(runFrame);
+})();
+</script>
+</body>
+</html>
